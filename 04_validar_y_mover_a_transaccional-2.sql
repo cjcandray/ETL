@@ -24,13 +24,13 @@ FROM (
 WHERE TRY_CONVERT(INT, id_categoria) IS NOT NULL
   AND rn = 1;
 
-/* Cliente */
+/* Cliente (Vacunado contra el Enter Fantasma CHAR(13)) */
 INSERT INTO dbo.err_cliente (id_cliente, nombre, ciudad, pais, segmento, fecha_registro, motivo_error)
 SELECT id_cliente, nombre, ciudad, pais, segmento, fecha_registro,
        CASE
            WHEN TRY_CONVERT(INT, id_cliente) IS NULL THEN 'id_cliente no numerico'
            WHEN nombre IS NULL OR LTRIM(RTRIM(nombre)) = '' THEN 'nombre vacio'
-           WHEN TRY_CONVERT(DATE, fecha_registro) IS NULL THEN 'fecha invalida'
+           WHEN COALESCE(TRY_CONVERT(DATE, REPLACE(fecha_registro, CHAR(13), '')), TRY_CONVERT(DATE, REPLACE(fecha_registro, CHAR(13), ''), 103)) IS NULL THEN 'fecha invalida'
            WHEN rn > 1 THEN 'cliente duplicado'
            ELSE 'registro invalido'
        END
@@ -40,7 +40,7 @@ FROM (
 ) x
 WHERE TRY_CONVERT(INT, id_cliente) IS NULL
    OR nombre IS NULL OR LTRIM(RTRIM(nombre)) = ''
-   OR TRY_CONVERT(DATE, fecha_registro) IS NULL
+   OR COALESCE(TRY_CONVERT(DATE, REPLACE(fecha_registro, CHAR(13), '')), TRY_CONVERT(DATE, REPLACE(fecha_registro, CHAR(13), ''), 103)) IS NULL
    OR rn > 1;
 
 INSERT INTO dbo.Cliente (id_cliente, nombre, ciudad, pais, segmento, fecha_registro)
@@ -49,17 +49,17 @@ SELECT TRY_CONVERT(INT, id_cliente),
        NULLIF(LTRIM(RTRIM(ciudad)), ''),
        UPPER(NULLIF(LTRIM(RTRIM(pais)), '')),
        NULLIF(LTRIM(RTRIM(segmento)), ''),
-       TRY_CONVERT(DATE, fecha_registro)
+       COALESCE(TRY_CONVERT(DATE, REPLACE(fecha_registro, CHAR(13), '')), TRY_CONVERT(DATE, REPLACE(fecha_registro, CHAR(13), ''), 103))
 FROM (
     SELECT *, ROW_NUMBER() OVER (PARTITION BY id_cliente ORDER BY (SELECT 1)) AS rn
     FROM dbo.stg_cliente
 ) x
 WHERE TRY_CONVERT(INT, id_cliente) IS NOT NULL
   AND nombre IS NOT NULL AND LTRIM(RTRIM(nombre)) <> ''
-  AND TRY_CONVERT(DATE, fecha_registro) IS NOT NULL
+  AND COALESCE(TRY_CONVERT(DATE, REPLACE(fecha_registro, CHAR(13), '')), TRY_CONVERT(DATE, REPLACE(fecha_registro, CHAR(13), ''), 103)) IS NOT NULL
   AND rn = 1;
 
-/* Producto */
+/* Producto (Protegido contra Huérfanos) */
 INSERT INTO dbo.err_producto (id_producto, nombre, id_categoria, marca, activo, motivo_error)
 SELECT id_producto, nombre, id_categoria, marca, activo,
        CASE
@@ -89,9 +89,11 @@ FROM (
     FROM dbo.stg_producto
 ) x
 WHERE TRY_CONVERT(INT, id_producto) IS NOT NULL
-  AND rn = 1;
+  AND rn = 1
+  -- El escudo anti-huérfanos: Solo pasa si la categoría existe en la tabla limpia
+  AND TRY_CONVERT(INT, id_categoria) IN (SELECT id_categoria FROM dbo.Categoria);
 
-/* Pedido */
+/* Pedido (Protegido contra Huérfanos) */
 INSERT INTO dbo.err_pedido (id_pedido, id_cliente, fecha, canal, estado, ciudad_entrega, motivo_error)
 SELECT id_pedido, id_cliente, fecha, canal, estado, ciudad_entrega,
        CASE
@@ -124,9 +126,11 @@ FROM (
 WHERE TRY_CONVERT(INT, id_pedido) IS NOT NULL
   AND TRY_CONVERT(INT, id_cliente) IS NOT NULL
   AND COALESCE(TRY_CONVERT(DATE, fecha), TRY_CONVERT(DATE, fecha, 103)) IS NOT NULL
-  AND rn = 1;
+  AND rn = 1
+  -- El escudo anti-huérfanos
+  AND TRY_CONVERT(INT, id_cliente) IN (SELECT id_cliente FROM dbo.Cliente);
 
-/* Detalle */
+/* Detalle (Protegido contra Huérfanos) */
 INSERT INTO dbo.err_detalle_pedido (id_detalle, id_pedido, id_producto, cantidad, precio_unitario, descuento_pct, motivo_error)
 SELECT id_detalle, id_pedido, id_producto, cantidad, precio_unitario, descuento_pct,
        CASE
@@ -167,4 +171,7 @@ WHERE TRY_CONVERT(INT, id_detalle) IS NOT NULL
   AND TRY_CONVERT(INT, id_producto) IS NOT NULL
   AND TRY_CONVERT(INT, cantidad) IS NOT NULL
   AND TRY_CONVERT(DECIMAL(12,2), precio_unitario) IS NOT NULL
-  AND rn = 1;
+  AND rn = 1
+  -- El escudo anti-huérfanos doble
+  AND TRY_CONVERT(INT, id_pedido) IN (SELECT id_pedido FROM dbo.Pedido)
+  AND TRY_CONVERT(INT, id_producto) IN (SELECT id_producto FROM dbo.Producto);

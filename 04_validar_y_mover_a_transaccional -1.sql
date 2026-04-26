@@ -1,4 +1,4 @@
-USE BD_RETAIL_OLT;
+USE BD_RETAIL_OLTP;
 GO
 
 /* =========================================

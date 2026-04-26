@@ -4,11 +4,11 @@ IF OBJECT_ID('dbo.err_producto','U') IS NOT NULL DROP TABLE dbo.err_producto;
 IF OBJECT_ID('dbo.err_pedido','U') IS NOT NULL DROP TABLE dbo.err_pedido;
 IF OBJECT_ID('dbo.err_detalle_pedido','U') IS NOT NULL DROP TABLE dbo.err_detalle_pedido;
 
+IF OBJECT_ID('dbo.DetallePedido','U') IS NOT NULL DROP TABLE dbo.DetallePedido;
+IF OBJECT_ID('dbo.Pedido','U') IS NOT NULL DROP TABLE dbo.Pedido;
+IF OBJECT_ID('dbo.Producto','U') IS NOT NULL DROP TABLE dbo.Producto;
 IF OBJECT_ID('dbo.Cliente','U') IS NOT NULL DROP TABLE dbo.Cliente;
 IF OBJECT_ID('dbo.Categoria','U') IS NOT NULL DROP TABLE dbo.Categoria;
-IF OBJECT_ID('dbo.Producto','U') IS NOT NULL DROP TABLE dbo.Producto;
-IF OBJECT_ID('dbo.Pedido','U') IS NOT NULL DROP TABLE dbo.Pedido;
-IF OBJECT_ID('dbo.DetallePedido','U') IS NOT NULL DROP TABLE dbo.DetallePedido;
 
 CREATE TABLE dbo.err_cliente (
     id_cliente VARCHAR(30), nombre VARCHAR(120), ciudad VARCHAR(80), pais VARCHAR(20), segmento VARCHAR(40),
